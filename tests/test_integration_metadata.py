@@ -14,7 +14,7 @@ class IntegrationMetadataTests(unittest.TestCase):
         self.assertFalse(manifest.get("single_config_entry", False))
         self.assertEqual(manifest["integration_type"], "hub")
         self.assertIn("@amithalp", manifest["codeowners"])
-        self.assertEqual(manifest["version"], "1.22.0b1")
+        self.assertEqual(manifest["version"], "1.22.0b2")
         self.assertEqual(manifest["codeowners"], ["@amithalp"])
         self.assertEqual(
             manifest["documentation"],

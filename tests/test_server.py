@@ -92,6 +92,31 @@ class FakeListener:
 
 
 class JsonFrameBufferTests(unittest.TestCase):
+    def test_hebrew_names_decode_from_both_wire_encodings(self):
+        expected = "דלת מחסן 1"
+        for encoding in ("windows-1255", "utf-8"):
+            with self.subTest(encoding=encoding):
+                raw = json.dumps(
+                    {"frame_type": "DATA", "id": 260, "parameters": [expected]},
+                    ensure_ascii=False,
+                ).encode(encoding)
+                parser = JsonFrameBuffer()
+                # Split a UTF-8 character across reads as a TCP stream can do.
+                split = raw.index(expected[0].encode(encoding)) + 1
+                self.assertEqual(parser.feed(raw[:split]), [])
+                frame = parser.feed(raw[split:])[0]
+                self.assertEqual(pima_server._decode_hebrew(frame["parameters"][0]), expected)
+
+    def test_escaped_unicode_and_english_names_stay_unchanged(self):
+        for name in ("דלת מחסן 1", "Warehouse Door 1", "", "דלת / Door"):
+            raw = json.dumps({"parameters": [name]}, ensure_ascii=True).encode("ascii")
+            frame = JsonFrameBuffer().feed(raw)[0]
+            self.assertEqual(pima_server._decode_hebrew(frame["parameters"][0]), name)
+
+    def test_invalid_name_bytes_are_preserved_without_replacement(self):
+        value = b"\x81".decode("latin-1")
+        self.assertEqual(pima_server._decode_hebrew(value), value)
+
     def test_fragmented_and_back_to_back_frames(self):
         frames = load_fixture("specification.jsonl")[:2]
         raw = "noise\x00" + "".join(json.dumps(frame) for frame in frames)

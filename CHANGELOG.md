@@ -3,6 +3,16 @@
 All notable changes to the PIMA Force Home Assistant integration will be
 documented in this file. Versions follow semantic versioning.
 
+## 1.22.0b2 - Hebrew text encoding (unreleased test build)
+
+- Decode valid UTF-8 panel text before falling back to legacy Windows-1255.
+- Preserve JSON-escaped Unicode, English labels and undecodable original bytes.
+- Apply decoding to zone names, user names and command rejection messages.
+- Add regressions for both wire encodings, fragmented UTF-8 characters and
+  two panels reporting Hebrew names in different encodings simultaneously.
+- Addresses a likely cause of corrupted names reported during second-panel
+  acceptance; confirmation on the affected physical panel is still pending.
+
 ## 1.22.0b1 - Multiple physical panels (unreleased test build)
 
 - Allow independent config entries with separate accounts, codes and TCP ports.

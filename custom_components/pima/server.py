@@ -90,11 +90,18 @@ def _redact(msg: dict) -> dict:
 
 
 def _decode_hebrew(s: str) -> str:
-    """Re-decode a latin-1 string as Windows-1255 to recover Hebrew characters."""
+    """Recover UTF-8 or legacy Windows-1255 text from the lossless wire buffer."""
     try:
-        return s.encode("latin-1").decode("windows-1255")
-    except (UnicodeEncodeError, UnicodeDecodeError):
+        raw = s.encode("latin-1")
+    except UnicodeEncodeError:
+        # JSON \u escapes have already produced real Unicode characters.
         return s
+    for encoding in ("utf-8", "windows-1255"):
+        try:
+            return raw.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+    return s
 
 
 class PimaServer:
@@ -220,9 +227,9 @@ class PimaServer:
                 self.last_seen = datetime.now(UTC)
                 self._last_traffic_received = asyncio.get_running_loop().time()
                 # Decode as latin-1 (1:1 byte mapping, never fails).
-                # Hebrew names from PIMA are Windows-1255; latin-1 preserves
-                # the raw bytes through JSON parsing so we can re-decode them
-                # correctly per field afterwards.
+                # PIMA names may use Windows-1255 or UTF-8. Latin-1 preserves
+                # the bytes, including characters split across TCP reads, for
+                # per-field decoding after JSON parsing.
                 try:
                     for msg in frame_buffer.feed(data):
                         _LOGGER.debug("RX: %s", _redact(msg))

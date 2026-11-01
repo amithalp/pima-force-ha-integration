@@ -499,6 +499,26 @@ class ProtocolIsolationTests(unittest.IsolatedAsyncioTestCase):
         self.home = make_server(self.hass, Entry("home", 999001, 10006))
         self.office = make_server(self.hass, Entry("office", 999002, 10007))
 
+    async def test_panels_can_report_hebrew_names_in_different_encodings(self):
+        from test_server import FakeWriter
+        from custom_components.pima.server import JsonFrameBuffer
+
+        for server, encoding in ((self.home, "windows-1255"), (self.office, "utf-8")):
+            server.writer = FakeWriter()
+            expected_zone = "דלת מחסן"
+            expected_user = "משתמש בדיקה"
+            for data_id, expected in ((260, expected_zone), (411, expected_user)):
+                raw = json.dumps({
+                    "frame_type": "DATA", "account": str(server.account),
+                    "counter": data_id, "id": data_id, "start_order": 1,
+                    "parameters": [expected], "more": "no",
+                }, ensure_ascii=False).encode(encoding)
+                message = JsonFrameBuffer().feed(raw)[0]
+                await server.handle_message(message)
+            self.assertEqual(server.zones[1]["name"], expected_zone)
+            self.assertEqual(server.users[1], expected_user)
+        self.assertTrue(all(data["config_entry_id"] in {"home", "office"} for _, data in self.hass.bus.events))
+
     async def test_identical_command_counters_acknowledge_only_their_own_panel(self):
         from test_server import FakeWriter
         for server in (self.home, self.office):

@@ -6,7 +6,7 @@
 A local Home Assistant custom integration for PIMA Force alarm panels using
 PIMA's JSON-over-TCP interface.
 
-This development branch contains **1.22.0b1**, a multi-panel test build.
+This development branch contains **1.22.0b2**, a multi-panel test build.
 The stable release remains **1.21.3**. Multi-panel operation has automated
 coverage but still needs validation in Home Assistant with two physical panels.
 See the [installation and acceptance guide](docs/MULTI_PANEL_TESTING.md).
@@ -55,7 +55,7 @@ watchdog. Physical testing of configured controlled outputs, multiple
 partitions and a silent-but-open TCP timeout remains outstanding.
 
 The stable 1.21.3 release supports one panel per Home Assistant installation.
-The 1.22.0b1 test build allows separate configuration entries for multiple
+The 1.22.0b2 test build allows separate configuration entries for multiple
 physical panels, each with a distinct account number and TCP listener port.
 
 ## Installation
@@ -107,7 +107,7 @@ After confirming the imported config entry works, remove the old `pima:` block
 and restart Home Assistant. Further changes can be made with **Reconfigure** on
 the integration entry.
 
-In the 1.22.0b1 test build, add PIMA Force again for each additional panel.
+In the 1.22.0b2 test build, add PIMA Force again for each additional panel.
 Use a different account number and listener port for each one. Rename each
 entry and device using Home Assistant's native settings, for example Home and
 Office. The existing panel keeps its entity identifiers when upgrading.

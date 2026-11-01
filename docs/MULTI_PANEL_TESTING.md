@@ -1,4 +1,4 @@
-# Multi-panel test build — 1.22.0b1
+# Multi-panel test build — 1.22.0b2
 
 This is a development build, not a published stable release. The stable
 baseline remains 1.21.3. Install only when ready for the acceptance checks below.
@@ -33,7 +33,7 @@ interface version for the compatibility report.
 
 1. Create and retain a full Home Assistant backup, including configuration,
    before installing this build. Keep the separate stable 1.21.3 code backup.
-2. Extract `pima-integration-test-v1.22.0b1.zip`. Its top-level `pima` folder
+2. Extract `pima-integration-test-v1.22.0b2.zip`. Its top-level `pima` folder
    replaces `/config/custom_components/pima`. Restart HA.
 3. Do not delete or recreate the original integration entry. It upgrades in
    place and retains legacy entity unique IDs. Existing entity IDs, device
@@ -120,6 +120,6 @@ setup/unload failures. They do not run HA Core itself. CI is configured for
 Python 3.13 and 3.14 plus HACS and hassfest; those remote checks must pass before
 publishing. Local execution currently uses the bundled Python 3.12 runtime.
 
-Local validation on 2026-11-01: **93 tests passed**, compilation passed and
+Local validation on 2026-11-01: **97 tests passed**, compilation passed and
 `git diff --check` passed. Remote CI and all hardware acceptance boxes above
 remain pending.
