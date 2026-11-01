@@ -201,7 +201,7 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
         pima_server.ACTIVE_FAULT_RECHECK_INTERVAL = 0
         try:
             await self.server.handle_message({
-                "frame_type": "NULL", "counter": 50, "account": "654321"
+                "frame_type": "NULL", "counter": 50, "account": "999001"
             })
             await asyncio.sleep(0.05)
         finally:
@@ -455,7 +455,7 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
                 for name, data in self.hass.bus.events
                 if name == "pima_disconnected"
             ]
-            self.assertEqual(disconnected, [{}])
+            self.assertEqual(disconnected, [{"config_entry_id": None}])
 
             reader.close()
             await task
@@ -464,7 +464,7 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
                 for name, data in self.hass.bus.events
                 if name == "pima_disconnected"
             ]
-            self.assertEqual(disconnected, [{}])
+            self.assertEqual(disconnected, [{"config_entry_id": None}])
         finally:
             pima_server.PANEL_TRAFFIC_TIMEOUT = original_timeout
 
@@ -595,6 +595,7 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_real_panel_home_and_key_switch_disarm_events(self):
         frames = load_fixture("sanitized_real_panel_capture.jsonl")
+        self.server.account = int(frames[0]["account"])
         arm = next(frame for frame in frames if frame.get("type") == 441)
         disarm = next(
             frame
@@ -613,7 +614,7 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
         await self.server.handle_message({
             "frame_type": "event",
             "counter": 2202,
-            "account": "654321",
+            "account": "999001",
             "type": 409,
             "qualifier": 3,
             "zone": 19,
@@ -748,6 +749,7 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(self.server.sirens, {1: expected, 2: expected})
 
     async def test_reconnect_requests_and_recovers_siren_state(self):
+        self.server.account = int(load_fixture("output_status_2201.jsonl")[0]["account"])
         for _ in range(2):
             self.server.sirens = {1: True, 2: True}
             reader, writer = FakeReader(), FakeWriter()
@@ -755,7 +757,7 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
             await asyncio.sleep(0)
             try:
                 self.assertEqual(self.server.sirens, {1: None, 2: None})
-                await self.server.handle_message(load_fixture("specification.jsonl")[0])
+                await self.server.handle_message({"frame_type": "NULL", "counter": 42, "account": self.server.account})
                 requests = [f for f in writer.frames if f.get("id") == 2201]
                 self.assertEqual(len(requests), 1)
                 self.assertEqual((requests[0]["partition"], requests[0]["opclass"]), (0, 1))
@@ -768,6 +770,7 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
                 await task
 
     async def test_documented_2201_pages_confirm_off_without_operation(self):
+        self.server.account = int(load_fixture("output_status_2201.jsonl")[0]["account"])
         await self.server.handle_message(load_fixture("output_status_2201.jsonl")[0])
         self.assertEqual(self.server.sirens, {1: False, 2: False})
         self.assertEqual(self.server.physical_outputs, {1: False, 2: False})
@@ -829,7 +832,7 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
         requests = [f for f in self.server.writer.frames if f["frame_type"] == "DATA-REQ"]
         self.assertEqual(requests, [])
         siren = [d for n, d in self.hass.bus.events if n == "pima_siren_update"][-1]
-        self.assertEqual(siren, {"siren": 1, "is_on": True})
+        self.assertEqual(siren, {"siren": 1, "is_on": True, "config_entry_id": None})
 
     async def test_output_event_burst_creates_no_request_storm(self):
         for counter, zone in enumerate((2, 1, 5, 3, 10, 11), start=100):

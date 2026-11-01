@@ -8,13 +8,13 @@ INTEGRATION = ROOT / "custom_components" / "pima"
 
 
 class IntegrationMetadataTests(unittest.TestCase):
-    def test_manifest_enables_single_config_entry(self):
+    def test_manifest_allows_multiple_config_entries(self):
         manifest = json.loads((INTEGRATION / "manifest.json").read_text(encoding="utf-8"))
         self.assertTrue(manifest["config_flow"])
-        self.assertTrue(manifest["single_config_entry"])
+        self.assertFalse(manifest.get("single_config_entry", False))
         self.assertEqual(manifest["integration_type"], "hub")
         self.assertIn("@amithalp", manifest["codeowners"])
-        self.assertEqual(manifest["version"], "1.21.3")
+        self.assertEqual(manifest["version"], "1.22.0b1")
         self.assertEqual(manifest["codeowners"], ["@amithalp"])
         self.assertEqual(
             manifest["documentation"],

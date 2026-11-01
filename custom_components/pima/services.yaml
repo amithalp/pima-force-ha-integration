@@ -2,6 +2,13 @@ arm_home_1:
   name: Arm Home 1
   description: Arm a PIMA partition in Home 1 mode.
   fields: &partition_field
+    config_entry_id: &panel_field
+      name: Panel
+      description: Select the PIMA panel. Required when more than one panel is configured.
+      required: false
+      selector:
+        config_entry:
+          integration: pima
     partition:
       name: Partition
       description: PIMA partition number.
@@ -37,6 +44,7 @@ bypass_zone:
   name: Bypass zone
   description: Bypass one installed PIMA zone and confirm the result from the panel.
   fields: &zone_field
+    config_entry_id: *panel_field
     zone:
       name: Zone
       description: Installed PIMA zone number.
@@ -55,3 +63,5 @@ unbypass_zone:
 refresh_faults:
   name: Refresh faults
   description: Request the current authoritative active-fault list from the PIMA panel.
+  fields:
+    config_entry_id: *panel_field

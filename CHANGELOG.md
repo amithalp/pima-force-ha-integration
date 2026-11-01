@@ -3,6 +3,21 @@
 All notable changes to the PIMA Force Home Assistant integration will be
 documented in this file. Versions follow semantic versioning.
 
+## 1.22.0b1 - Multiple physical panels (unreleased test build)
+
+- Allow independent config entries with separate accounts, codes and TCP ports.
+- Reject duplicate accounts and listener ports during setup/reconfiguration.
+- Scope all internal event subscriptions and new entity IDs to their panel.
+- Preserve the existing installation's entity IDs through an idempotent minor
+  config-entry migration; do not rewrite entity or device registry records.
+- Register shared actions once and route by `config_entry_id`. Reject ambiguous
+  calls when multiple panels are configured, including offline/disabled panels.
+- Keep other panels and shared actions available during entry unload/failure.
+- Verify the incoming account before sending credentials; reject wrong-account
+  frames without ACK, state processing or command correlation.
+- Add configuration, lifecycle, entity-isolation and real local TCP tests.
+- Two-panel Home Assistant and physical hardware acceptance remain pending.
+
 ## 1.21.3 - Current siren status recovery
 
 - Request physical siren status with ID 2201 on startup, reconnect, and after

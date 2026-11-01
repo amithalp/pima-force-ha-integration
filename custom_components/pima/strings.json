@@ -24,7 +24,11 @@
         }
       }
     },
+    "error": {
+      "port_in_use": "This listener port is already assigned to another PIMA panel. Choose a different port."
+    },
     "abort": {
+      "port_in_use": "This listener port is already assigned to another PIMA panel. Choose a different port.",
       "already_configured": "This PIMA panel is already configured.",
       "unique_id_mismatch": "The account number must match the configured panel."
     }

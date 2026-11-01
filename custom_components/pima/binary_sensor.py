@@ -3,7 +3,12 @@ import logging
 from homeassistant.components.binary_sensor import BinarySensorDeviceClass, BinarySensorEntity
 from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers import entity_registry as er
-from .const import DOMAIN, panel_device_info
+from .const import (
+    legacy_server,
+    listen_panel_event,
+    panel_device_info,
+    panel_unique_id,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -15,7 +20,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
 
 async def async_setup_platform(hass, config, async_add_entities, discovery_info=None):
     """Support legacy platform loading during migration."""
-    await _async_setup(hass, async_add_entities, hass.data[DOMAIN]["server"], None)
+    await _async_setup(hass, async_add_entities, legacy_server(hass), None)
 
 
 async def _async_setup(hass, async_add_entities, server, entry):
@@ -26,7 +31,7 @@ async def _async_setup(hass, async_add_entities, server, entry):
     async_add_entities([trouble, connectivity])
 
     def listen(event_type, handler):
-        remove = hass.bus.async_listen(event_type, handler)
+        remove = listen_panel_event(hass, server, event_type, handler)
         if entry is not None:
             entry.async_on_unload(remove)
 
@@ -169,7 +174,7 @@ class PimaZoneBinarySensor(BinarySensorEntity):
         self.zone = zone_num
         self._attr_device_info = panel_device_info(server.account)
         self._attr_name = server.zones.get(zone_num, {}).get("name", f"PIMA Zone {zone_num}")
-        self._attr_unique_id = f"pima_zone_{zone_num}"
+        self._attr_unique_id = panel_unique_id(server, f"pima_zone_{zone_num}")
         self._attr_is_on = server.zones.get(zone_num, {}).get("open", False)
         self._attr_available = False  # unavailable until first real update arrives
         self._attr_extra_state_attributes = {"zone": zone_num}
@@ -188,6 +193,7 @@ class PimaPanelTroubleBinarySensor(BinarySensorEntity):
     def __init__(self, server):
         self.server = server
         self._attr_device_info = panel_device_info(server.account)
+        self._attr_unique_id = panel_unique_id(server, "pima_panel_trouble")
         self._attr_is_on = bool(server.faults)
         self._attr_available = server.connected and server.faults_initialized
         self._attr_extra_state_attributes = {
@@ -211,4 +217,5 @@ class PimaPanelConnectivityBinarySensor(BinarySensorEntity):
     def __init__(self, server):
         self.server = server
         self._attr_device_info = panel_device_info(server.account)
+        self._attr_unique_id = panel_unique_id(server, "pima_panel_connected")
         self._attr_is_on = server.connected

@@ -98,8 +98,11 @@ def _decode_hebrew(s: str) -> str:
 
 
 class PimaServer:
-    def __init__(self, hass, account, password, port):
+    def __init__(self, hass, account, password, port, *, entry_id=None, legacy_entity_ids=False):
         self.hass = hass
+        self.entry_id = entry_id
+        self.legacy_entity_ids = legacy_entity_ids
+        self._account_verified = False
         self.account = int(account)
         self.password = str(password)
         self.port = int(port)
@@ -137,6 +140,12 @@ class PimaServer:
         self._last_fault_request = 0.0
         self._last_traffic_received = 0.0
 
+    def _fire_event(self, event_type, data):
+        """Tag every event so another panel cannot consume it."""
+        self.hass.bus.async_fire(
+            event_type, {**data, "config_entry_id": self.entry_id}
+        )
+
     async def start(self):
         self.server = await asyncio.start_server(
             self.handle_client, "0.0.0.0", self.port
@@ -172,6 +181,7 @@ class PimaServer:
         _LOGGER.info("PIMA client connected")
         previous_writer = self.writer
         self.writer = writer
+        self._account_verified = False
         if previous_writer is not None and previous_writer is not writer:
             _LOGGER.warning("Replacing an existing PIMA client connection")
             previous_writer.close()
@@ -192,7 +202,7 @@ class PimaServer:
         if self._configuration_refresh_task and not self._configuration_refresh_task.done():
             self._configuration_refresh_task.cancel()
         self._configuration_refresh_task = None
-        self.hass.bus.async_fire(
+        self._fire_event(
             "pima_connected", {"last_seen": self.last_seen.isoformat()}
         )
 
@@ -262,17 +272,33 @@ class PimaServer:
         self.connected = False
         self.writer = None
         self._fail_pending_commands(reason)
-        self.hass.bus.async_fire("pima_disconnected", {})
+        self._fire_event("pima_disconnected", {})
         writer.close()
         return True
 
     async def handle_message(self, msg, writer=None):
+        if writer is not None and self.writer is not writer:
+            return
+        # A panel pointed at another panel's port must never update its state
+        # or receive commands using that panel's configured credentials.
+        if "account" in msg or (self.entry_id is not None and not self._account_verified):
+            try:
+                account_matches = int(msg.get("account")) == self.account
+            except (TypeError, ValueError):
+                account_matches = False
+            if not account_matches:
+                _LOGGER.warning("PIMA account mismatch on listener port %s; closing connection", self.port)
+                target = writer or self.writer
+                if target is not None:
+                    self._mark_disconnected(target, "Panel account mismatch")
+                return
+            self._account_verified = True
         frame_type = str(msg.get("frame_type", "")).upper()
 
         if frame_type == "NULL":
             await self.send_ack(msg, writer=writer)
             self.last_heartbeat = datetime.now(UTC)
-            self.hass.bus.async_fire(
+            self._fire_event(
                 "pima_last_seen",
                 {
                     "last_seen": self.last_seen.isoformat() if self.last_seen else None,
@@ -338,6 +364,8 @@ class PimaServer:
         await self.send(ack, writer=writer)
 
     async def send(self, payload, writer=None):
+        if self.entry_id is not None and "password" in payload and not self._account_verified:
+            raise PimaCommandError("Waiting for panel account verification")
         target_writer = writer or self.writer
         if not target_writer:
             _LOGGER.warning("PIMA send skipped — no active connection")
@@ -456,7 +484,7 @@ class PimaServer:
                 payload["user"] = user_number
                 if user_name:
                     payload["user_name"] = user_name
-            self.hass.bus.async_fire("pima_state", payload)
+            self._fire_event("pima_state", payload)
             return
 
         # ── Zone open / close (CID 760) ──────────────────────────────────────
@@ -466,7 +494,7 @@ class PimaServer:
             self._ensure_zone(zone_num)
             self.zones[zone_num]["open"] = (q == 1)   # qualifier 1 = event (open), 3 = restore (closed)
             self.zones[zone_num]["last_event"] = t
-            self.hass.bus.async_fire("pima_zone_update", self._zone_event_payload(zone_num))
+            self._fire_event("pima_zone_update", self._zone_event_payload(zone_num))
             return
 
         # ── Burglary / alarm events (CID 130) ────────────────────────────────
@@ -476,7 +504,7 @@ class PimaServer:
             self._ensure_zone(zone_num)
             self.zones[zone_num]["alarmed"] = (q == 1)
             self.zones[zone_num]["last_event"] = t
-            self.hass.bus.async_fire("pima_zone_update", self._zone_event_payload(zone_num))
+            self._fire_event("pima_zone_update", self._zone_event_payload(zone_num))
             if q == 1:
                 alarm_state = "triggered"
             elif q == 3:
@@ -495,7 +523,7 @@ class PimaServer:
                     "last_triggered_at": datetime.now(UTC).isoformat(),
                 }
             trigger_details = self.last_triggered.get(partition, {})
-            self.hass.bus.async_fire(
+            self._fire_event(
                 "pima_state",
                 {
                     "state": alarm_state,
@@ -513,14 +541,14 @@ class PimaServer:
             output_number = int(zone)
             is_on = q == 1
             self.physical_outputs[output_number] = is_on
-            self.hass.bus.async_fire(
+            self._fire_event(
                 "pima_physical_output_update",
                 {"output": output_number, "is_on": is_on},
             )
             # Protocol physical outputs 1 and 2 are external/internal sirens.
             if output_number in self.sirens:
                 self.sirens[output_number] = is_on
-                self.hass.bus.async_fire(
+                self._fire_event(
                     "pima_siren_update",
                     {"siren": output_number, "is_on": is_on},
                 )
@@ -533,7 +561,7 @@ class PimaServer:
             self._ensure_zone(zone_num)
             self.zones[zone_num]["manual_bypassed"] = (q == 1)   # q=1 = bypassed, q=3 = restored
             self.zones[zone_num]["last_event"] = t
-            self.hass.bus.async_fire("pima_zone_update", self._zone_event_payload(zone_num))
+            self._fire_event("pima_zone_update", self._zone_event_payload(zone_num))
             return
 
         # ── Wireless zone supervision/battery/tamper ─────────────────────────
@@ -542,7 +570,7 @@ class PimaServer:
             self._ensure_zone(zone_num)
             self.zones[zone_num]["supervision_loss"] = (q == 1)
             self.zones[zone_num]["last_event"] = t
-            self.hass.bus.async_fire("pima_zone_update", self._zone_event_payload(zone_num))
+            self._fire_event("pima_zone_update", self._zone_event_payload(zone_num))
             return
 
         if t == 384 and zone is not None:   # 384 = wireless low battery
@@ -550,7 +578,7 @@ class PimaServer:
             self._ensure_zone(zone_num)
             self.zones[zone_num]["low_battery"] = (q == 1)
             self.zones[zone_num]["last_event"] = t
-            self.hass.bus.async_fire("pima_zone_update", self._zone_event_payload(zone_num))
+            self._fire_event("pima_zone_update", self._zone_event_payload(zone_num))
             return
 
         if t == 144 and zone is not None:   # 144 = cut/short (tamper)
@@ -558,7 +586,7 @@ class PimaServer:
             self._ensure_zone(zone_num)
             self.zones[zone_num]["cut_tamper"] = (q == 1)
             self.zones[zone_num]["last_event"] = t
-            self.hass.bus.async_fire("pima_zone_update", self._zone_event_payload(zone_num))
+            self._fire_event("pima_zone_update", self._zone_event_payload(zone_num))
             return
 
         # ── Special zone alarm types ─────────────────────────────────────────
@@ -567,7 +595,7 @@ class PimaServer:
             self._ensure_zone(zone_num)
             self.zones[zone_num]["fire"] = (q == 1)
             self.zones[zone_num]["last_event"] = t
-            self.hass.bus.async_fire("pima_zone_update", self._zone_event_payload(zone_num))
+            self._fire_event("pima_zone_update", self._zone_event_payload(zone_num))
             return
 
         if t == 100 and zone is not None:   # Medical alarm
@@ -575,7 +603,7 @@ class PimaServer:
             self._ensure_zone(zone_num)
             self.zones[zone_num]["medical"] = (q == 1)
             self.zones[zone_num]["last_event"] = t
-            self.hass.bus.async_fire("pima_zone_update", self._zone_event_payload(zone_num))
+            self._fire_event("pima_zone_update", self._zone_event_payload(zone_num))
             return
 
         if t in (120, 122) and zone is not None:   # Panic / silent panic
@@ -583,7 +611,7 @@ class PimaServer:
             self._ensure_zone(zone_num)
             self.zones[zone_num]["panic"] = (q == 1)
             self.zones[zone_num]["last_event"] = t
-            self.hass.bus.async_fire("pima_zone_update", self._zone_event_payload(zone_num))
+            self._fire_event("pima_zone_update", self._zone_event_payload(zone_num))
             return
 
         if t == 121 and zone is not None:   # Duress
@@ -591,7 +619,7 @@ class PimaServer:
             self._ensure_zone(zone_num)
             self.zones[zone_num]["duress"] = (q == 1)
             self.zones[zone_num]["last_event"] = t
-            self.hass.bus.async_fire("pima_zone_update", self._zone_event_payload(zone_num))
+            self._fire_event("pima_zone_update", self._zone_event_payload(zone_num))
             return
 
         _LOGGER.debug("Unhandled PIMA event: type=%s qualifier=%s zone=%s", t, q, zone)
@@ -633,14 +661,14 @@ class PimaServer:
                     self.partition_states[partition] = new_state
                     if partition == 1:
                         self.state = new_state
-                    self.hass.bus.async_fire(
+                    self._fire_event(
                         "pima_state",
                         {"state": new_state, "partition": partition},
                     )
                 else:
                     self.existing_partitions.discard(start_order + i)
                     self.partition_states.pop(start_order + i, None)
-            self.hass.bus.async_fire(
+            self._fire_event(
                 "pima_partitions_updated",
                 {"partitions": sorted(self.existing_partitions)},
             )
@@ -660,7 +688,7 @@ class PimaServer:
                 is_on = value == "1"
                 self.sirens[number] = is_on
                 self.physical_outputs[number] = is_on
-                self.hass.bus.async_fire(
+                self._fire_event(
                     "pima_siren_update", {"siren": number, "is_on": is_on}
                 )
             # Both sirens are in the first page. Do not request unrelated
@@ -681,7 +709,7 @@ class PimaServer:
                 if 34 <= order <= 41:
                     output = order - 33
                     self.outputs[output] = is_on
-                    self.hass.bus.async_fire(
+                    self._fire_event(
                         "pima_output_update", {"output": output, "is_on": is_on}
                     )
             return
@@ -706,7 +734,7 @@ class PimaServer:
             else:
                 self.faults = list(self._fault_page_items)
                 self.faults_initialized = True
-                self.hass.bus.async_fire(
+                self._fire_event(
                     "pima_faults_updated",
                     {
                         "problem": bool(self.faults),
@@ -754,7 +782,7 @@ class PimaServer:
                     _LOGGER.error("2150 returned more=yes with no parameters")
             else:
                 for zone_num in sorted(self._bypass_page_values):
-                    self.hass.bus.async_fire(
+                    self._fire_event(
                         "pima_zone_update", self._zone_event_payload(zone_num)
                     )
                 _LOGGER.info(
@@ -781,7 +809,7 @@ class PimaServer:
                 else:
                     _LOGGER.error("411 returned more=yes with no parameters")
             else:
-                self.hass.bus.async_fire(
+                self._fire_event(
                     "pima_users_updated", {"count": len(self.users)}
                 )
                 _LOGGER.info("PIMA user names loaded: %s", len(self.users))
@@ -796,7 +824,7 @@ class PimaServer:
                 for zone in range(1, self.installed_zones + 1):
                     self._ensure_zone(zone)
 
-                self.hass.bus.async_fire(
+                self._fire_event(
                     "pima_zones_initialized",
                     {"count": self.installed_zones},
                 )
@@ -827,7 +855,7 @@ class PimaServer:
                 )
             else:
                 # All zone names received — notify binary_sensor to update registry
-                self.hass.bus.async_fire("pima_zone_names_updated", {})
+                self._fire_event("pima_zone_names_updated", {})
             return
 
         # ── 2149: Zone status ─────────────────────────────────────────────────
@@ -904,7 +932,7 @@ class PimaServer:
                     z["medical"]          = bit(BIT_MEDICAL)
                     z["panic"]            = bit(BIT_PANIC)
 
-                    self.hass.bus.async_fire(
+                    self._fire_event(
                         "pima_zone_update",
                         self._zone_event_payload(zone_num),
                     )
@@ -935,7 +963,7 @@ class PimaServer:
                                          "supervision_loss", "low_battery", "short", "cut_tamper",
                                          "soak", "chime", "anti_mask", "duress", "fire", "medical", "panic"):
                                 z[flag] = False
-                            self.hass.bus.async_fire(
+                            self._fire_event(
                                 "pima_zone_update",
                                 self._zone_event_payload(zone_num),
                             )

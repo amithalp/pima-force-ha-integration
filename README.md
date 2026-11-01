@@ -6,6 +6,11 @@
 A local Home Assistant custom integration for PIMA Force alarm panels using
 PIMA's JSON-over-TCP interface.
 
+This development branch contains **1.22.0b1**, a multi-panel test build.
+The stable release remains **1.21.3**. Multi-panel operation has automated
+coverage but still needs validation in Home Assistant with two physical panels.
+See the [installation and acceptance guide](docs/MULTI_PANEL_TESTING.md).
+
 This is an independent community project and is not affiliated with or
 endorsed by PIMA Electronic Systems.
 
@@ -49,7 +54,9 @@ controlled-output decoding, multiple partitions and the 12-minute traffic
 watchdog. Physical testing of configured controlled outputs, multiple
 partitions and a silent-but-open TCP timeout remains outstanding.
 
-The current release supports one panel per Home Assistant installation.
+The stable 1.21.3 release supports one panel per Home Assistant installation.
+The 1.22.0b1 test build allows separate configuration entries for multiple
+physical panels, each with a distinct account number and TCP listener port.
 
 ## Installation
 
@@ -100,8 +107,18 @@ After confirming the imported config entry works, remove the old `pima:` block
 and restart Home Assistant. Further changes can be made with **Reconfigure** on
 the integration entry.
 
-Only one config entry is currently allowed. Rename the PIMA device using Home
-Assistant's native device settings if you want a custom panel name.
+In the 1.22.0b1 test build, add PIMA Force again for each additional panel.
+Use a different account number and listener port for each one. Rename each
+entry and device using Home Assistant's native settings, for example Home and
+Office. The existing panel keeps its entity identifiers when upgrading.
+
+Custom `pima.*` actions accept a **Panel** (`config_entry_id`) selection. It is
+required whenever multiple panels are configured, even if one is offline or
+disabled. Existing untargeted calls continue to work with exactly one panel.
+Standard entity actions and PIMA buttons already identify their own panel.
+Published `pima_*` bus events now include `config_entry_id`; automations that
+listen directly to these events should filter by it before adding a second
+panel. Existing entity-based automations keep their targets.
 
 ## Entities
 

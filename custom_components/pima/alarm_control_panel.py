@@ -7,7 +7,9 @@ from homeassistant.components.alarm_control_panel import (
     CodeFormat,
 )
 from .const import (
-    DOMAIN,
+    legacy_server,
+    listen_panel_event,
+    panel_unique_id,
     OPTYPE_ARM_AWAY,
     OPTYPE_ARM_HOME1,
     OPTYPE_ARM_HOME2,
@@ -36,7 +38,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
 
 async def async_setup_platform(hass, config, async_add_entities, discovery_info=None):
     """Support legacy platform loading during migration."""
-    await _async_setup(hass, async_add_entities, hass.data[DOMAIN]["server"], None)
+    await _async_setup(hass, async_add_entities, legacy_server(hass), None)
 
 
 async def _async_setup(hass, async_add_entities, server, entry):
@@ -44,7 +46,7 @@ async def _async_setup(hass, async_add_entities, server, entry):
     entities = {}
 
     def listen(event_type, handler):
-        remove = hass.bus.async_listen(event_type, handler)
+        remove = listen_panel_event(hass, server, event_type, handler)
         if entry is not None:
             entry.async_on_unload(remove)
 
@@ -147,11 +149,11 @@ class PimaAlarmControlPanel(AlarmControlPanelEntity):
         self.partition = partition
         self._attr_device_info = panel_device_info(server.account)
         if partition == 1:
-            self._attr_unique_id = "pima_alarm"
+            self._attr_unique_id = panel_unique_id(server, "pima_alarm")
             # The primary alarm represents the panel device itself.
             self._attr_name = None
         else:
-            self._attr_unique_id = f"pima_alarm_partition_{partition}"
+            self._attr_unique_id = panel_unique_id(server, f"pima_alarm_partition_{partition}")
             self._attr_name = f"Partition {partition}"
         self._attr_alarm_state = STATE_MAP.get(
             server.partition_states.get(partition, "disarmed"),
