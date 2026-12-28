@@ -3,6 +3,15 @@
 All notable changes to the PIMA Force Home Assistant integration will be
 documented in this file. Versions follow semantic versioning.
 
+## 1.22.1
+
+- Use PIMA's single-zone write format for temporary zone bypass and restore.
+  The integration still reads back the panel state before reporting success.
+  See [#7](https://github.com/amithalp/pima-force-ha-integration/issues/7) and
+  [#8](https://github.com/amithalp/pima-force-ha-integration/issues/8).
+- Bypass and restore were verified with the panel disarmed on FORCE firmware
+  3.00.09 by the reporter and on JSON Interface 2.3 by the maintainer.
+
 ## 1.22.0
 
 ### Hebrew text encoding

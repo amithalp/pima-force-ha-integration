@@ -1,28 +1,18 @@
-# PIMA Force 1.22.0
+# PIMA Force 1.22.1
 
-Connect multiple physical PIMA Force panels to one Home Assistant
-installation. Each panel has its own configuration entry, account number,
-TCP listener port and entities. Upgrading preserves the original panel's
-entity IDs.
+This patch fixes temporary zone bypass and restore on PIMA FORCE firmware
+that rejected the previous command format with `Param NA`. Home Assistant
+reads back the panel's state before reporting success.
 
-Hebrew zone names, user names and panel rejection messages now decode UTF-8
-with a Windows-1255 fallback for older panels. Thanks to @icebrg78 and @yossiat
-for reporting and confirming the fix in [issue #6](https://github.com/amithalp/pima-force-ha-integration/issues/6).
+Thanks to @yossiat for reporting the failure, obtaining the corrected command
+format from PIMA support, and verifying bypass and restore on FORCE firmware
+3.00.09 while disarmed. The maintainer also verified both operations on a
+disarmed panel running JSON Interface 2.3.
+
+See [#7](https://github.com/amithalp/pima-force-ha-integration/issues/7) and
+[#8](https://github.com/amithalp/pima-force-ha-integration/issues/8).
 
 ## Upgrade
 
-Update PIMA Force through HACS and restart Home Assistant. To connect another
-panel, add PIMA Force again under **Settings → Devices & services** and use a
-different account number and TCP listener port.
-
-If you configure multiple panels, select **Panel** in automations that call
-custom `pima.*` actions. For automations that subscribe directly to
-`pima_*` events, filter by `config_entry_id` to identify the panel. See the
-[multi-panel setup guide](https://github.com/amithalp/pima-force-ha-integration/blob/v1.22.0/docs/MULTI_PANEL_TESTING.md)
-for setup and upgrade checks.
-
-## Validation
-
-The maintainer used the multi-panel build for about two months without
-reported issues. Automated tests cover two simultaneous panel connections,
-entity and command isolation, legacy entity IDs, and both Hebrew encodings.
+Update PIMA Force through HACS and restart Home Assistant. For manual
+installations, follow the [manual installation instructions](https://github.com/amithalp/pima-force-ha-integration/blob/v1.22.1/README.md#manual-installation).
