@@ -3,6 +3,12 @@
 All notable changes to the PIMA Force Home Assistant integration will be
 documented in this file. Versions follow semantic versioning.
 
+## 1.22.2
+
+- Refresh bypass switch labels when a panel reports its zone names at startup.
+  Each panel updates only its own switches. See
+  [#11](https://github.com/amithalp/pima-force-ha-integration/issues/11).
+
 ## 1.22.1
 
 - Use PIMA's single-zone write format for temporary zone bypass and restore.

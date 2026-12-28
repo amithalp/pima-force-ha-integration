@@ -861,7 +861,7 @@ class PimaServer:
                     self._request_zone_names(start_order=last_zone + 1)
                 )
             else:
-                # All zone names received — notify binary_sensor to update registry
+                # Refresh zone entity names once the full list arrives.
                 self._fire_event("pima_zone_names_updated", {})
             return
 

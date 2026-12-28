@@ -1,18 +1,14 @@
-# PIMA Force 1.22.1
+# PIMA Force 1.22.2
 
-This patch fixes temporary zone bypass and restore on PIMA FORCE firmware
-that rejected the previous command format with `Param NA`. Home Assistant
-reads back the panel's state before reporting success.
+Bypass switches now show their panel's zone names as soon as the names finish
+loading at startup. Each panel refreshes its own switch labels.
 
-Thanks to @yossiat for reporting the failure, obtaining the corrected command
-format from PIMA support, and verifying bypass and restore on FORCE firmware
-3.00.09 while disarmed. The maintainer also verified both operations on a
-disarmed panel running JSON Interface 2.3.
-
-See [#7](https://github.com/amithalp/pima-force-ha-integration/issues/7) and
-[#8](https://github.com/amithalp/pima-force-ha-integration/issues/8).
+Thanks to @yossiat for reporting and testing the naming fix in
+[#11](https://github.com/amithalp/pima-force-ha-integration/issues/11). The
+regression test checks that both panels' labels update independently without
+waiting for a zone state change.
 
 ## Upgrade
 
 Update PIMA Force through HACS and restart Home Assistant. For manual
-installations, follow the [manual installation instructions](https://github.com/amithalp/pima-force-ha-integration/blob/v1.22.1/README.md#manual-installation).
+installations, follow the [manual installation instructions](https://github.com/amithalp/pima-force-ha-integration/blob/v1.22.2/README.md#manual-installation).
