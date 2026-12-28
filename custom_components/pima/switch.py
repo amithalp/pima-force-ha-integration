@@ -82,8 +82,16 @@ async def _async_setup(hass, async_add_entities, server, entry):
         # user enables them in the entity registry.
         write_if_enabled(entity)
 
+    async def handle_zone_names_updated(event):
+        for zone, entity in bypasses.items():
+            name = server.zones.get(zone, {}).get("name")
+            if name and entity._attr_name != f"{name} bypass":
+                entity._attr_name = f"{name} bypass"
+                write_if_enabled(entity)
+
     listen("pima_zones_initialized", handle_zones_initialized)
     listen("pima_zone_update", handle_zone_update)
+    listen("pima_zone_names_updated", handle_zone_names_updated)
 
     def set_available(entities, available):
         for entity in entities:

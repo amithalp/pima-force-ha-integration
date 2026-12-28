@@ -270,6 +270,49 @@ class IsolationTests(unittest.IsolatedAsyncioTestCase):
         self.hass = make_hass(self.entries)
         self.servers = [make_server(self.hass, entry) for entry in self.entries]
 
+    async def test_startup_zone_names_update_only_the_reporting_panels_bypass_switches(self):
+        switch_platform = entities.switch_module
+        bypasses = []
+        for server, entry in zip(self.servers, self.entries):
+            server.zones.clear()
+            server.installed_zones = 0
+            entry.runtime_data = server
+            added = []
+            await switch_platform.async_setup_entry(self.hass, entry, added.extend)
+            server._fire_event("pima_zones_initialized", {"count": 1})
+            await self.hass.bus.flush()
+            bypass = next(
+                entity for entity in added
+                if isinstance(entity, switch_platform.PimaZoneBypassSwitch)
+            )
+            bypass.hass = self.hass
+            bypasses.append(bypass)
+
+        home, office = bypasses
+        self.assertEqual(home._attr_name, "Zone 1 bypass")
+        self.assertEqual(office._attr_name, "Zone 1 bypass")
+
+        self.servers[0].process_data({
+            "frame_type": "DATA", "id": 260, "start_order": 1,
+            "parameters": ["Home door"], "more": "no",
+        })
+        await self.hass.bus.flush()
+        self.assertEqual(home._attr_name, "Home door bypass")
+        self.assertEqual(office._attr_name, "Zone 1 bypass")
+        self.assertEqual(home.state_write_count, 1)
+        self.assertEqual(getattr(office, "state_write_count", 0), 0)
+        self.assertFalse(home._attr_available)
+
+        self.servers[1].process_data({
+            "frame_type": "DATA", "id": 260, "start_order": 1,
+            "parameters": ["Office door"], "more": "no",
+        })
+        await self.hass.bus.flush()
+        self.assertEqual(home._attr_name, "Home door bypass")
+        self.assertEqual(office._attr_name, "Office door bypass")
+        self.assertEqual(home.state_write_count, 1)
+        self.assertEqual(office.state_write_count, 1)
+
     async def test_every_platform_ignores_other_panels_events_and_untagged_events(self):
         platforms = (
             entities.alarm_module, entities.binary_module, entities.sensor_module,
