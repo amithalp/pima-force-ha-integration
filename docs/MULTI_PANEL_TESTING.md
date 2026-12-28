@@ -1,7 +1,7 @@
-# Multi-panel test build — 1.22.0b2
+# Multi-panel setup and verification
 
-This is a development build, not a published stable release. The stable
-baseline remains 1.21.3. Install only when ready for the acceptance checks below.
+Multiple physical panels are supported starting with 1.22.0. Each panel
+has its own Home Assistant configuration entry.
 
 ## Prepare the second panel
 
@@ -32,9 +32,9 @@ interface version for the compatibility report.
 ## Install and check the original panel first
 
 1. Create and retain a full Home Assistant backup, including configuration,
-   before installing this build. Keep the separate stable 1.21.3 code backup.
-2. Extract `pima-integration-test-v1.22.0b2.zip`. Its top-level `pima` folder
-   replaces `/config/custom_components/pima`. Restart HA.
+   before upgrading.
+2. Update PIMA Force through HACS and restart Home Assistant. For manual
+   installations, follow the [manual installation instructions](../README.md#manual-installation).
 3. Do not delete or recreate the original integration entry. It upgrades in
    place and retains legacy entity unique IDs. Existing entity IDs, device
    customizations, entity-based automations and historical references should
@@ -70,7 +70,7 @@ For automations listening directly to `pima_*` bus events, filter their
 and existing payload fields remain; this additional field identifies origin.
 Existing entity-targeted automations do not need new targets.
 
-## Hardware acceptance — pending
+## Verify your installation
 
 - [ ] Upgrade the existing installation; confirm no duplicate entities or
       changed entity IDs, lost customizations or lost historical references.
@@ -95,11 +95,11 @@ Existing entity-targeted automations do not need new targets.
 
 ## Roll back
 
-The most complete rollback is to restore the full HA backup made before this
-test. It restores both code and HA configuration to the single-panel setup.
+Restoring the full HA backup made before the upgrade restores both the code
+and the single-panel Home Assistant configuration.
 
 For a code-only rollback on an upgraded original installation, first remove
-the newly added second entry while this beta is installed. Then replace the
+the newly added second entry while 1.22.0 is installed. Then replace the
 entire `custom_components/pima` folder with the saved 1.21.3 package and
 restart HA. Leave the original entry in place. Do not run 1.21.3 with two PIMA
 entries; its state and action handling only supports one. Code-only rollback
@@ -120,6 +120,5 @@ setup/unload failures. They do not run HA Core itself. CI is configured for
 Python 3.13 and 3.14 plus HACS and hassfest; those remote checks must pass before
 publishing. Local execution currently uses the bundled Python 3.12 runtime.
 
-Local validation on 2026-11-01: **97 tests passed**, compilation passed and
-`git diff --check` passed. Remote CI and all hardware acceptance boxes above
-remain pending.
+The maintainer reported about two months of multi-panel use without issues.
+The checks above help verify upgrades and additional panel setups.

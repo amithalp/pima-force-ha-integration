@@ -6,11 +6,6 @@
 A local Home Assistant custom integration for PIMA Force alarm panels using
 PIMA's JSON-over-TCP interface.
 
-This development branch contains **1.22.0b2**, a multi-panel test build.
-The stable release remains **1.21.3**. Multi-panel operation has automated
-coverage but still needs validation in Home Assistant with two physical panels.
-See the [installation and acceptance guide](docs/MULTI_PANEL_TESTING.md).
-
 This is an independent community project and is not affiliated with or
 endorsed by PIMA Electronic Systems.
 
@@ -26,6 +21,7 @@ endorsed by PIMA Electronic Systems.
 - Internal and external siren controls, disabled by default.
 - Confirmed per-zone bypass controls, disabled by default.
 - Controlled-output switches for outputs 1-8.
+- Multiple physical panels with separate Home Assistant configuration entries.
 - Multiple partition support when the panel reports multiple partitions.
 - Local push updates, reconnect recovery, config flow, YAML migration,
   diagnostics download and English/Hebrew translations.
@@ -54,9 +50,8 @@ controlled-output decoding, multiple partitions and the 12-minute traffic
 watchdog. Physical testing of configured controlled outputs, multiple
 partitions and a silent-but-open TCP timeout remains outstanding.
 
-The stable 1.21.3 release supports one panel per Home Assistant installation.
-The 1.22.0b2 test build allows separate configuration entries for multiple
-physical panels, each with a distinct account number and TCP listener port.
+The maintainer used a multi-panel build for about two months without reported
+issues. See the [multi-panel setup guide](docs/MULTI_PANEL_TESTING.md).
 
 ## Installation
 
@@ -107,7 +102,7 @@ After confirming the imported config entry works, remove the old `pima:` block
 and restart Home Assistant. Further changes can be made with **Reconfigure** on
 the integration entry.
 
-In the 1.22.0b2 test build, add PIMA Force again for each additional panel.
+Add PIMA Force again for each additional panel.
 Use a different account number and listener port for each one. Rename each
 entry and device using Home Assistant's native settings, for example Home and
 Office. The existing panel keeps its entity identifiers when upgrading.

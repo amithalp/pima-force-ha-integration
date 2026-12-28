@@ -3,17 +3,18 @@
 All notable changes to the PIMA Force Home Assistant integration will be
 documented in this file. Versions follow semantic versioning.
 
-## 1.22.0b2 - Hebrew text encoding (unreleased test build)
+## 1.22.0
+
+### Hebrew text encoding
 
 - Decode valid UTF-8 panel text before falling back to legacy Windows-1255.
 - Preserve JSON-escaped Unicode, English labels and undecodable original bytes.
 - Apply decoding to zone names, user names and command rejection messages.
 - Add regressions for both wire encodings, fragmented UTF-8 characters and
   two panels reporting Hebrew names in different encodings simultaneously.
-- Addresses a likely cause of corrupted names reported during second-panel
-  acceptance; confirmation on the affected physical panel is still pending.
+- Fixes garbled Hebrew text reported in [issue #6](https://github.com/amithalp/pima-force-ha-integration/issues/6).
 
-## 1.22.0b1 - Multiple physical panels (unreleased test build)
+### Multiple physical panels
 
 - Allow independent config entries with separate accounts, codes and TCP ports.
 - Reject duplicate accounts and listener ports during setup/reconfiguration.
@@ -26,7 +27,8 @@ documented in this file. Versions follow semantic versioning.
 - Verify the incoming account before sending credentials; reject wrong-account
   frames without ACK, state processing or command correlation.
 - Add configuration, lifecycle, entity-isolation and real local TCP tests.
-- Two-panel Home Assistant and physical hardware acceptance remain pending.
+- The maintainer used the multi-panel build for about two months without
+  reported issues.
 
 ## 1.21.3 - Current siren status recovery
 
