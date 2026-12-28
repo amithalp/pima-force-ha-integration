@@ -2,7 +2,14 @@
 
 from homeassistant.components.siren import SirenEntity, SirenEntityFeature
 
-from .const import DOMAIN, OPTYPE_OUTPUT_OFF, OPTYPE_OUTPUT_ON, panel_device_info
+from .const import (
+    OPTYPE_OUTPUT_OFF,
+    OPTYPE_OUTPUT_ON,
+    legacy_server,
+    listen_panel_event,
+    panel_device_info,
+    panel_unique_id,
+)
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
@@ -12,7 +19,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
 
 async def async_setup_platform(hass, config, async_add_entities, discovery_info=None):
     """Support legacy platform loading during migration."""
-    await _async_setup(hass, async_add_entities, hass.data[DOMAIN]["server"], None)
+    await _async_setup(hass, async_add_entities, legacy_server(hass), None)
 
 
 async def _async_setup(hass, async_add_entities, server, entry):
@@ -20,7 +27,7 @@ async def _async_setup(hass, async_add_entities, server, entry):
     async_add_entities(entities)
 
     def listen(event_type, handler):
-        remove = hass.bus.async_listen(event_type, handler)
+        remove = listen_panel_event(hass, server, event_type, handler)
         if entry is not None:
             entry.async_on_unload(remove)
 
@@ -65,7 +72,7 @@ class PimaSiren(SirenEntity):
         self._attr_device_info = panel_device_info(server.account)
         label = "External" if number == 1 else "Internal"
         self._attr_name = f"{label} siren"
-        self._attr_unique_id = f"pima_siren_{number}"
+        self._attr_unique_id = panel_unique_id(server, f"pima_siren_{number}")
         self._attr_is_on = server.sirens[number]
         self._attr_available = server.connected
 

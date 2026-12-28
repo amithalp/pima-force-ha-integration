@@ -1,43 +1,28 @@
-# PIMA Force 1.21.3
+# PIMA Force 1.22.0
 
-This update addresses sirens remaining Unknown after Home Assistant restarts.
-The integration now requests physical output status using ID 2201 instead of
-2301 for sirens, following PIMA's supplied "JSON outputs report and status"
-document. The first two values identify the external and internal siren state.
+Connect multiple physical PIMA Force panels to one Home Assistant
+installation. Each panel has its own configuration entry, account number,
+TCP listener port and entities. Upgrading preserves the original panel's
+entity IDs.
 
-Requests run at startup, reconnect, and after acknowledged siren commands.
-Live event 770 updates remain supported. Empty or invalid responses do not
-replace confirmed state; before confirmation the state remains Unknown.
-Controlled-output switches retain their existing 2301 queries.
+Hebrew zone names, user names and panel rejection messages now decode UTF-8
+with a Windows-1255 fallback for older panels. Thanks to @icebrg78 and @yossiat
+for reporting and confirming the fix in [issue #6](https://github.com/amithalp/pima-force-ha-integration/issues/6).
 
-In the monitoring station configured for Home Assistant, enable
-"Zone/output status reporting" on the fourth Event Reporting screen, as
-instructed by PIMA support.
+## Upgrade
+
+Update PIMA Force through HACS and restart Home Assistant. To connect another
+panel, add PIMA Force again under **Settings → Devices & services** and use a
+different account number and TCP listener port.
+
+If you configure multiple panels, select **Panel** in automations that call
+custom `pima.*` actions. For automations that subscribe directly to
+`pima_*` events, filter by `config_entry_id` to identify the panel. See the
+[multi-panel setup guide](https://github.com/amithalp/pima-force-ha-integration/blob/v1.22.0/docs/MULTI_PANEL_TESTING.md)
+for setup and upgrade checks.
 
 ## Validation
 
-All 69 local tests passed; compilation and whitespace checks passed.
-Automated coverage includes startup requests, command refresh, documented
-16-output responses, page offsets, invalid/empty values, and live events.
-On 2026-10-23, the maintainer confirmed both sirens automatically showed Off
-after HA restarted and the panel connected, without siren activation.
-The maintainer also verified manual On/Off control of both sirens and automatic
-Off state recovery after a second HA restart.
-
-## Installation
-
-Update through HACS and restart Home Assistant.
-
-For manual test installations, the test ZIP contains a top-level pima/ directory. With the ZIP uploaded to
-/homeassistant/custom_components, use Terminal & SSH:
-
-```sh
-cd /homeassistant/custom_components
-unzip -o pima-integration-test-v1.21.3.zip
-ha core check
-```
-
-Only after a successful check, run `ha core restart`.
-Verify both physically inactive sirens automatically become Off without sending
-siren commands. Enable debug logging to capture the 2201 request and response.
-Then verify live On/Off updates, post-command refresh, and a second restart.
+The maintainer used the multi-panel build for about two months without
+reported issues. Automated tests cover two simultaneous panel connections,
+entity and command isolation, legacy entity IDs, and both Hebrew encodings.

@@ -139,6 +139,8 @@ diagnostics_module = importlib.import_module("custom_components.pima.diagnostics
 class EntityMetadataTests(unittest.TestCase):
     def setUp(self):
         self.server = SimpleNamespace(
+            entry_id=None,
+            legacy_entity_ids=True,
             account=999001,
             connected=True,
             faults=[],

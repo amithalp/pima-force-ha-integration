@@ -21,6 +21,7 @@ endorsed by PIMA Electronic Systems.
 - Internal and external siren controls, disabled by default.
 - Confirmed per-zone bypass controls, disabled by default.
 - Controlled-output switches for outputs 1-8.
+- Multiple physical panels with separate Home Assistant configuration entries.
 - Multiple partition support when the panel reports multiple partitions.
 - Local push updates, reconnect recovery, config flow, YAML migration,
   diagnostics download and English/Hebrew translations.
@@ -49,7 +50,8 @@ controlled-output decoding, multiple partitions and the 12-minute traffic
 watchdog. Physical testing of configured controlled outputs, multiple
 partitions and a silent-but-open TCP timeout remains outstanding.
 
-The current release supports one panel per Home Assistant installation.
+The maintainer used a multi-panel build for about two months without reported
+issues. See the [multi-panel setup guide](docs/MULTI_PANEL_TESTING.md).
 
 ## Installation
 
@@ -100,8 +102,18 @@ After confirming the imported config entry works, remove the old `pima:` block
 and restart Home Assistant. Further changes can be made with **Reconfigure** on
 the integration entry.
 
-Only one config entry is currently allowed. Rename the PIMA device using Home
-Assistant's native device settings if you want a custom panel name.
+Add PIMA Force again for each additional panel.
+Use a different account number and listener port for each one. Rename each
+entry and device using Home Assistant's native settings, for example Home and
+Office. The existing panel keeps its entity identifiers when upgrading.
+
+Custom `pima.*` actions accept a **Panel** (`config_entry_id`) selection. It is
+required whenever multiple panels are configured, even if one is offline or
+disabled. Existing untargeted calls continue to work with exactly one panel.
+Standard entity actions and PIMA buttons already identify their own panel.
+Published `pima_*` bus events now include `config_entry_id`; automations that
+listen directly to these events should filter by it before adding a second
+panel. Existing entity-based automations keep their targets.
 
 ## Entities
 

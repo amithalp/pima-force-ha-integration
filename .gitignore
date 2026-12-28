@@ -3,3 +3,4 @@ __pycache__/
 pima-integration-test*.zip
 .coverage
 .pytest_cache/
+.test-deps/

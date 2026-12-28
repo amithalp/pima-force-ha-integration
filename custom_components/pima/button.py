@@ -8,7 +8,13 @@ automations without inventing non-standard alarm states.
 
 from homeassistant.components.button import ButtonEntity
 
-from .const import ARMING_SERVICES, DOMAIN, panel_device_info
+from .const import (
+    ARMING_SERVICES,
+    legacy_server,
+    listen_panel_event,
+    panel_device_info,
+    panel_unique_id,
+)
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
@@ -18,7 +24,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
 
 async def async_setup_platform(hass, config, async_add_entities, discovery_info=None):
     """Support legacy platform loading during migration."""
-    await _async_setup(hass, async_add_entities, hass.data[DOMAIN]["server"], None)
+    await _async_setup(hass, async_add_entities, legacy_server(hass), None)
 
 
 async def _async_setup(hass, async_add_entities, server, entry):
@@ -50,8 +56,8 @@ async def _async_setup(hass, async_add_entities, server, entry):
         if new:
             async_add_entities(new)
 
-    remove = hass.bus.async_listen(
-        "pima_partitions_updated", handle_partitions_updated
+    remove = listen_panel_event(
+        hass, server, "pima_partitions_updated", handle_partitions_updated
     )
     if entry is not None:
         entry.async_on_unload(remove)
@@ -69,7 +75,7 @@ class PimaArmingButton(ButtonEntity):
         self.partition = partition
         self._attr_device_info = panel_device_info(server.account)
         suffix = "" if partition == 1 else f"_partition_{partition}"
-        self._attr_unique_id = f"pima_{mode}{suffix}"
+        self._attr_unique_id = panel_unique_id(server, f"pima_{mode}{suffix}")
         if partition == 1:
             self._attr_translation_key = mode
         else:
@@ -90,10 +96,10 @@ class PimaArmingButton(ButtonEntity):
             self.async_write_ha_state()
 
         self.async_on_remove(
-            self.hass.bus.async_listen("pima_connected", handle_connected)
+            listen_panel_event(self.hass, self.server, "pima_connected", handle_connected)
         )
         self.async_on_remove(
-            self.hass.bus.async_listen("pima_disconnected", handle_disconnected)
+            listen_panel_event(self.hass, self.server, "pima_disconnected", handle_disconnected)
         )
 
     async def async_press(self):
