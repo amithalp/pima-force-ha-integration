@@ -1109,6 +1109,8 @@ class PimaServer:
             "password": self.password,
             "id": 2150,
             "start_order": zone,
+            "stop_order": zone,
+            "bit_number": 1,
             "parameters": ["1" if bypassed else "0"],
         }
         future = asyncio.get_running_loop().create_future()

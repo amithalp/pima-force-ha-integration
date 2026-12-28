@@ -310,6 +310,8 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(command["frame_type"], "DATA")
         self.assertEqual(command["id"], 2150)
         self.assertEqual(command["start_order"], 3)
+        self.assertEqual(command["stop_order"], 3)
+        self.assertEqual(command["bit_number"], 1)
         self.assertEqual(command["parameters"], ["1"])
         await self.server.handle_message({
             "frame_type": "ACK", "counter": command["counter"]
@@ -350,6 +352,9 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
         task = asyncio.create_task(self.server.send_zone_bypass(2, False))
         await asyncio.sleep(0)
         command = self.server.writer.frames[0]
+        self.assertEqual(command["start_order"], 2)
+        self.assertEqual(command["stop_order"], 2)
+        self.assertEqual(command["bit_number"], 1)
         self.assertEqual(command["parameters"], ["0"])
         await self.server.handle_message({
             "frame_type": "ACK", "counter": command["counter"]
